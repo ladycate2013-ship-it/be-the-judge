@@ -318,6 +318,16 @@ function detectWatchPlatform(str = "") {
   return null;
 }
 
+const fightDateTimeFormatter = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Asia/Tokyo",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
 const makeFightFromEvent = (ev) => {
   const pickFighters = (title) => {
     const t = String(title || "");
@@ -350,20 +360,17 @@ const platform = detectWatchPlatform(
   `${ev.title || ""} ${ev.description || ""}`
 );
   const start = ev.starts_at ? new Date(ev.starts_at) : null;
+  let date = "";
+  let time = "";
 
-  // 日付（従来仕様）
-  const date = start
-    ? start.toISOString().slice(0, 10) // ←あなたの既存ロジックそのまま採用
-    : "";
+  if (start && Number.isFinite(start.getTime())) {
+    const parts = Object.fromEntries(
+      fightDateTimeFormatter.formatToParts(start).map(({ type, value }) => [type, value])
+    );
+    date = `${parts.year}-${parts.month}-${parts.day}`;
+    time = `${parts.hour}:${parts.minute}`;
+  }
 
-  // 時間（新規）
-  const time = start
-    ? `${String(start.getHours()).padStart(2, "0")}:${String(
-        start.getMinutes()
-      ).padStart(2, "0")}`
-    : "";
-
-  // 日付＋時間（新規）
   const dateTimeLabel = time ? `${date} ${time}` : date;
 
   return {
